@@ -6,7 +6,7 @@ export const supabase: SupabaseClient | null = config
   ? createClient(config.url, config.key, {
       auth: {
         persistSession: true,
-        autoRefreshToken: true,
+        autoRefreshToken: import.meta.env.VITE_TRACK_B_STAGE !== "1",
         detectSessionInUrl: false,
         flowType: "pkce",
       },

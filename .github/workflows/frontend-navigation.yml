@@ -19,10 +19,22 @@ jobs:
           node-version: '24'
       - run: npm ci
         working-directory: frontend
+      - name: Build private portal candidate for browser acceptance
+        run: |
+          npm --prefix backend ci --ignore-scripts
+          npm --prefix backend run build
+          npm --prefix frontend run build
+        env:
+          VITE_TRACK_B_STAGE: '1'
+          VITE_SUPABASE_URL: http://127.0.0.1:43124
+          VITE_SUPABASE_ANON_KEY: synthetic-stage-public
+          VITE_API_BASE_URL: /api
       - run: npx playwright install --with-deps chromium
         working-directory: frontend
       - run: npm run test:e2e
         working-directory: frontend
+        env:
+          TRACK_B_BROWSER_CANDIDATE: '1'
       - name: Build seven-screen preview index
         run: npm run preview:index
         working-directory: frontend

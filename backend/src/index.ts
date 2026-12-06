@@ -1,4 +1,5 @@
 import "dotenv/config";
+import { registerIntegrationPortalRoutes } from "./growth-integrations/portal-routes.js";
 import { registerWorkspaceRoutes } from "./workspace/routes.js";
 import Fastify, { FastifyReply, FastifyRequest } from "fastify";
 import cors from "@fastify/cors";
@@ -51,6 +52,10 @@ async function start() {
 
   await registerWpManagerRoutes(app);
   await registerWorkspaceRoutes(app);
+  const integrationPreview = process.env.NODE_ENV === "development" && HOST === "127.0.0.1" &&
+    process.env.TRACK_B_PORTAL_FIXTURES === "1"
+    ? (await import("./growth-integrations/portal-preview.js")).createPortalPreview() : undefined;
+  await registerIntegrationPortalRoutes(app, authenticate, integrationPreview);
 
   app.get("/health", async () => {
     return {

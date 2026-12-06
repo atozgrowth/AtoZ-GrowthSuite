@@ -15,3 +15,10 @@
 /* Small text and keyboard indicators retain contrast on their actual surfaces. */
 :root{--muted:#626e84}.nav-label{color:#8994af}.status-pill.success{color:#146b4e}.unavailable-badge{color:#5d687b}
 button:focus-visible,a:focus-visible,input:focus-visible{outline-color:#6752e8}
+
+.integration-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: 1rem; }
+.integration-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.integration-asset { display: block; margin-block: .5rem; }
+
+.integration-grid .module-card { min-width: 0; overflow-wrap: anywhere; }
+.integration-grid fieldset { min-width: 0; }

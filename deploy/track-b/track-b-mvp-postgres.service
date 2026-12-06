@@ -1,0 +1,20 @@
+[Unit]
+Description=Track B private staging PostgreSQL
+
+[Service]
+Type=forking
+Slice=track-b-mvp.slice
+User=trackb-mvp-pg
+Group=trackb-mvp-pg
+SupplementaryGroups=trackb-mvp
+PIDFile=/srv/atoz-track-b-mvp/data/postgres/postmaster.pid
+ExecStart=/srv/atoz-track-b-mvp/runtime/pg-root/usr/lib/postgresql/16/bin/pg_ctl -D /srv/atoz-track-b-mvp/data/postgres -w start
+ExecStop=/srv/atoz-track-b-mvp/runtime/pg-root/usr/lib/postgresql/16/bin/pg_ctl -D /srv/atoz-track-b-mvp/data/postgres -w -m fast stop
+ProtectSystem=strict
+ProtectHome=yes
+NoNewPrivileges=yes
+PrivateTmp=yes
+UMask=0077
+RestrictAddressFamilies=AF_UNIX
+ReadWritePaths=/srv/atoz-track-b-mvp/data/postgres /srv/atoz-track-b-mvp/run/postgres
+TimeoutStopSec=30

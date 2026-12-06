@@ -1,0 +1,25 @@
+[Unit]
+Description=Track B private staging mcp
+After=network.target track-b-mvp-postgres.service
+Requires=track-b-mvp-postgres.service
+
+[Service]
+Slice=track-b-mvp.slice
+User=trackb-mvp
+Group=trackb-mvp
+Environment=TRACK_B_ENVIRONMENT=track-b-mvp-private
+WorkingDirectory=/srv/atoz-track-b-mvp/current/backend
+LoadCredential=mcp-identities:/srv/atoz-track-b-mvp/credentials/mcp-identities
+LoadCredential=vault-key:/srv/atoz-track-b-mvp/credentials/vault-key
+ExecStartPre=/srv/atoz-track-b-mvp/runtime/node/bin/node dist/track-b-stage/server.js seed
+ExecStart=/srv/atoz-track-b-mvp/runtime/node/bin/node dist/track-b-stage/server.js mcp
+ProtectSystem=strict
+ProtectHome=yes
+NoNewPrivileges=yes
+PrivateTmp=yes
+UMask=0077
+IPAddressDeny=any
+IPAddressAllow=localhost
+RestrictAddressFamilies=AF_UNIX AF_INET
+Restart=no
+TimeoutStopSec=15

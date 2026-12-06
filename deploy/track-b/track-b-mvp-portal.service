@@ -1,0 +1,22 @@
+[Unit]
+Description=Track B private staging portal
+After=network.target track-b-mvp-backend.service
+Requires=track-b-mvp-backend.service
+
+[Service]
+Slice=track-b-mvp.slice
+User=trackb-mvp
+Group=trackb-mvp
+Environment=TRACK_B_ENVIRONMENT=track-b-mvp-private
+WorkingDirectory=/srv/atoz-track-b-mvp/current/backend
+ExecStart=/srv/atoz-track-b-mvp/runtime/node/bin/node dist/track-b-stage/server.js portal
+ProtectSystem=strict
+ProtectHome=yes
+NoNewPrivileges=yes
+PrivateTmp=yes
+UMask=0077
+IPAddressDeny=any
+IPAddressAllow=localhost
+RestrictAddressFamilies=AF_UNIX AF_INET
+Restart=no
+TimeoutStopSec=15

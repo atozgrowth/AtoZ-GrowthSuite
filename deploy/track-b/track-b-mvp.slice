@@ -1,0 +1,5 @@
+[Slice]
+CPUQuota=100%
+MemoryHigh=1536M
+MemoryMax=2048M
+TasksMax=128
