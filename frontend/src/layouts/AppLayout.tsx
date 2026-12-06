@@ -35,7 +35,7 @@ export function AppLayout() {
   }, [open]);
   const path = (page: string) => workspacePath(user!.id, page);
   const admin = location.pathname.startsWith("/admin");
-  const items = [{ to: path("dashboard"), label: "Overview", icon: "dashboard" as const }, { to: path("wordpress"), label: "WordPress Manager", icon: "wordpress" as const }, { to: path("account"), label: "Account settings", icon: "account" as const }];
+  const items = [{ to: path("dashboard"), label: "Overview", icon: "dashboard" as const }, { to: path("wordpress"), label: "WordPress Manager", icon: "wordpress" as const }, { to: path("integrations"), label: "Integrations", icon: "site" as const }, { to: path("account"), label: "Account settings", icon: "account" as const }];
   async function logout() {
     setSigningOut(true); setError("");
     try { await signOut(); } catch { setError("Sign out failed. Please try again."); setSigningOut(false); }
@@ -47,7 +47,7 @@ export function AppLayout() {
       <div className="workspace-label"><span className="workspace-monogram">P</span><div><strong>Personal workspace</strong><small>Your account · {user!.id.slice(0, 8)}</small></div></div>
       <nav className="main-nav" aria-label="Main navigation"><p className="nav-label">Workspace</p>
         {items.map(item => <NavLink key={item.to} to={item.to} onClick={() => setOpen(false)} className={({ isActive }) => `nav-link ${isActive ? "active" : ""}`}><Icon name={item.icon} /><span>{item.label}</span></NavLink>)}
-        {isAdministrator(user) && <><p className="nav-label upcoming-label">Administration</p><NavLink to="/admin" onClick={() => setOpen(false)} className={({ isActive }) => `nav-link ${isActive ? "active" : ""}`}><Icon name="shield" /><span>Admin overview</span></NavLink></>}
+        {isAdministrator(user) && <><p className="nav-label upcoming-label">Administration</p><NavLink to="/admin" end onClick={() => setOpen(false)} className={({ isActive }) => `nav-link ${isActive ? "active" : ""}`}><Icon name="shield" /><span>Admin overview</span></NavLink><NavLink to="/admin/integrations" className={({ isActive }) => `nav-link ${isActive ? "active" : ""}`}> <Icon name="site" /><span>Integration registry</span></NavLink></>}
         <p className="nav-label upcoming-label">Explore modules</p>
         {modules.map(module => <NavLink key={module.id} to={path(`modules/${module.id}`)} onClick={() => setOpen(false)} className={({ isActive }) => `nav-link module-nav ${isActive ? "active" : ""}`}><Icon name="site" /><span>{module.name}</span><small>Unavailable</small></NavLink>)}
 
