@@ -18,7 +18,7 @@ export type PreviewAction = {
   assets?: string[];
 };
 
-function ownerPreview(userId: string, store: LocalConnectionStore) {
+function ownerPreview(userId: string, store: LocalConnectionStore, staff: { role: 'admin'; userId: string }) {
   const owner = { role: 'owner', userId } as const;
   const pending = new Map<GoogleOAuthProvider, URL>();
   const outcomes = new Map<GoogleOAuthProvider, 'permission_denied' | 'callback_failed' | 'provider_unavailable'>();
@@ -63,9 +63,9 @@ function ownerPreview(userId: string, store: LocalConnectionStore) {
     }
     if (action === 'authorize_support' || action === 'complete_support' || action === 'revoke_support') {
       if (!ticket || revision !== ticket.revision) return false;
-      if (action === 'complete_support' && !support.read(portalFixtureStaff, userId, ticket.id)) return false;
+      if (action === 'complete_support' && !support.read(staff, userId, ticket.id)) return false;
       const next = action === 'authorize_support'
-        ? support.authorize(owner, userId, ticket.id, revision, portalFixtureStaff, 900000)
+        ? support.authorize(owner, userId, ticket.id, revision, staff, 900000)
         : support.end(owner, userId, ticket.id, revision, action === 'complete_support');
       if (!next) return false;
       ticket = next;
@@ -113,7 +113,7 @@ function ownerPreview(userId: string, store: LocalConnectionStore) {
     pending.delete(provider);
     return true;
   };
-  return { snapshot, supportFor(staff: typeof portalFixtureStaff) {
+  return { snapshot, supportFor() {
     return ticket ? support.read(staff, userId, ticket.id) : null;
   }, async act(action: PreviewAction) {
     if (busy) return false;
@@ -122,14 +122,16 @@ function ownerPreview(userId: string, store: LocalConnectionStore) {
   } };
 }
 
-/** Test process only, with a fixed allowlist of synthetic owners and in-memory state. */
-export function createPortalPreview() {
+/** Only trusted launchers provide a fixed synthetic identity allowlist. State is in memory. */
+export function createPortalPreview(ownerIds: readonly string[] = portalFixtureOwners, staff = {
+  role: portalFixtureStaff.role, userId: String(portalFixtureStaff.userId),
+}) {
   const store = new LocalConnectionStore(':memory:');
-  const owners = new Map<string, ReturnType<typeof ownerPreview>>(portalFixtureOwners.map(id => [id, ownerPreview(id, store)]));
+  const owners = new Map(ownerIds.map(id => [id, ownerPreview(id, store, staff)]));
   return { get: (id: string) => owners.get(id), supportFor(id: string) {
-    return id === portalFixtureStaff.userId
+    return id === staff.userId
       ? [...owners.values()].flatMap(owner => {
-        const ticket = owner.supportFor(portalFixtureStaff);
+        const ticket = owner.supportFor();
         return ticket ? [ticket] : [];
       }) : [];
   }, close: () => store.close() };

@@ -36,15 +36,25 @@ test('stage uses Supabase client contract and rejects foreign workspace, role es
     assert.equal((await app.inject({ url: own })).statusCode, 401);
     const catalog = await app.inject({ url: own, headers });
     assert.equal(catalog.statusCode, 200);
-    assert.equal(catalog.json().preview, null);
+    assert.equal(catalog.json().preview.mode, 'fixture');
+    const action = { action: 'connect', provider: 'analytics', revision: 0 };
+    const post = (workspaceId: string, authorization?: string) => app.inject({ method: 'POST',
+      url: '/api/workspaces/' + workspaceId + '/integrations/preview', payload: action,
+      headers: authorization ? { authorization } : {} });
+    assert.equal((await post(fixtureOwner.id)).statusCode, 401);
+    assert.equal((await post(secondOwner, headers.authorization)).statusCode, 403);
+    assert.equal((await post(fixtureOwner.id, headers.authorization)).statusCode, 200);
     assert.equal((await app.inject({ url: '/api/workspaces/' + secondOwner + '/integrations', headers })).statusCode, 403);
     assert.equal((await app.inject({ url: '/api/admin/integrations', headers })).statusCode, 403);
     assert.ifError((await client.auth.signOut({ scope: 'local' })).error);
     assert.equal((await app.inject({ url: own, headers })).statusCode, 401);
     const admin = await client.auth.signInWithPassword({ email: 'admin@stage.example.test', password: secrets[2] });
     assert.ifError(admin.error);
-    assert.equal((await app.inject({ url: '/api/admin/integrations',
-      headers: { authorization: 'Bearer ' + admin.data.session!.access_token } })).statusCode, 200);
+    const adminAuthorization = 'Bearer ' + admin.data.session!.access_token;
+    const registry = await app.inject({ url: '/api/admin/integrations', headers: { authorization: adminAuthorization } });
+    assert.equal(registry.statusCode, 200);
+    assert.equal(registry.json().preview, null);
+    assert.equal((await post(admin.data.user!.id, adminAuthorization)).statusCode, 403);
   } finally { await app.close(); }
 });
 

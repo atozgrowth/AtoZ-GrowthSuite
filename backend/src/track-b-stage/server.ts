@@ -6,10 +6,11 @@ import helmet from '@fastify/helmet';
 import pg from 'pg';
 import { registerWorkspaceRoutes } from '../workspace/routes.js';
 import { registerIntegrationPortalRoutes } from '../growth-integrations/portal-routes.js';
+import { createPortalPreview } from '../growth-integrations/portal-preview.js';
 import { fixtureOwner, createDemoIntegrations } from '../growth-integrations/fixtures.js';
 import { handlePrivateSdkFixture } from '../growth-integrations/private-sdk.js';
 import { StageRepository } from './repository.js';
-import { portalOrigin, registerStageAuth, secondOwner } from './auth.js';
+import { portalOrigin, registerStageAuth, secondOwner, stageAdmin } from './auth.js';
 
 const loopback = '127.0.0.1';
 const backendOrigin = 'http://127.0.0.1:43125';
@@ -42,7 +43,7 @@ export async function stageBackend(secrets: string[]) {
   await app.register(helmet);
   const auth = registerStageAuth(app, secrets);
   await registerWorkspaceRoutes(app, auth);
-  await registerIntegrationPortalRoutes(app, auth);
+  await registerIntegrationPortalRoutes(app, auth, createPortalPreview(stageOwners, { role: 'admin', userId: stageAdmin }));
   return app;
 }
 
@@ -81,18 +82,19 @@ export function stageMcp(grants: StageRepository, secrets: string[]) {
   return app;
 }
 
-async function stagePortal(dist: string) {
+export async function stagePortal(dist: string) {
   const app = makeServer();
   await app.register(helmet);
   const appShell = await readFile(join(dist, 'index.html'));
   const assets = new Set(await readdir(join(dist, 'assets')));
   const allowed = /^\/(?:api\/(?:workspaces\/[0-9a-f-]{36}(?:\/integrations)?|admin\/(?:integrations|overview))|auth\/v1\/(?:token|user|logout))$/;
+  const preview = /^\/api\/workspaces\/[0-9a-f-]{36}\/integrations\/preview$/;
   app.all('/*', async (request, reply) => {
     if (request.headers.host !== '127.0.0.1:43124' ||
       (request.headers.origin && request.headers.origin !== portalOrigin)) return reply.code(403).send();
     const url = new URL(request.url, portalOrigin);
     if (url.origin !== portalOrigin) return reply.code(403).send();
-    if (allowed.test(url.pathname)) {
+    if (allowed.test(url.pathname) || (request.method === 'POST' && preview.test(url.pathname))) {
       if (request.method !== 'GET' && request.method !== 'POST') return reply.code(405).send();
       const target = new URL(url.pathname + url.search, backendOrigin);
       const headers = new Headers();
