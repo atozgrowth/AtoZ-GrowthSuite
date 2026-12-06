@@ -1,11 +1,6 @@
 import type { FastifyRequest, FastifyReply } from "fastify";
 import { createClient } from "@supabase/supabase-js";
 
-const url = process.env.SUPABASE_URL;
-const key = process.env.SUPABASE_ANON_KEY;
-if (!url || !key) throw new Error("Missing SUPABASE_URL or SUPABASE_ANON_KEY in .env");
-const supabase = createClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } });
-
 export interface VerifiedUser {
   id: string;
   email?: string;
@@ -30,4 +25,11 @@ export function createAuthenticate(lookup: Lookup) {
     }
   };
 }
-export const authenticate = createAuthenticate(token => supabase.auth.getUser(token));
+let authClient: ReturnType<typeof createClient> | undefined;
+export const authenticate = createAuthenticate(token => {
+  const url = process.env.SUPABASE_URL;
+  const key = process.env.SUPABASE_ANON_KEY;
+  if (!url || !key) throw new Error("Missing Supabase authentication configuration");
+  authClient ??= createClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } });
+  return authClient.auth.getUser(token);
+});

@@ -30,12 +30,13 @@ const searchPeriod = (dates: typeof current, clicks: number, impressions: number
 
 export const fixtureOwner = { id: '3e7894b2-ff19-4ddb-a2ce-bc017625a46e' };
 
-export function createDemoIntegrations(audit: ConstructorParameters<typeof FixtureIntegrations>[1]) {
+export function createDemoIntegrations(audit: ConstructorParameters<typeof FixtureIntegrations>[1],
+  owners: readonly string[] = [fixtureOwner.id]) {
   const campaigns = parseCampaignReport([{
     campaign: { id: '101', name: 'Sample search campaign', status: 'PAUSED' },
     metrics: { impressions: '1000', clicks: '93', costMicros: '15000000', conversions: 3.5 },
   }]);
-  return new FixtureIntegrations([{ userId: fixtureOwner.id, assets: [
+  return new FixtureIntegrations(owners.map(userId => ({ userId, assets: [
     { id: 'website', kind: 'website', permissions: ['seo.audit', 'seo.pageSpeed'], reports: {
       'seo.pageSpeed': pageSpeedReport({ lighthouseResult: {
         categories: { performance: { score: 0.88 } },
@@ -86,7 +87,7 @@ export function createDemoIntegrations(audit: ConstructorParameters<typeof Fixtu
       'googleAds.adCopyDraft': makeReport(['state', 'headline', 'description'], [['draft_only', 'Explore Sample Services', 'See available services and opening hours.']]),
       'googleAds.campaignDraft': makeReport(['state', 'channel', 'name', 'budgetMicros', 'currency'], [['draft_only', 'SEARCH', 'Sample campaign', null, 'USD']]),
     } },
-  ] }], audit, async (tool, asset, signal) => {
+  ] })), audit, async (tool, asset, signal) => {
     if (tool !== 'seo.audit') return asset.reports?.[tool];
     const { recommendations, titleLengths, descriptionLengths, headingLevels, ...metrics } =
       await auditWebsite(website, async url => pages.get(url.pathname) ?? missing, signal);
